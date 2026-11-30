@@ -1,0 +1,24 @@
+# Connect IQ build output
+bin/
+build/
+gen/
+mir/
+internal-mir/
+external-mir/
+*.prg
+*.prg.debug.xml
+*.iq
+*.iq.debug.xml
+*.mir
+
+# Developer signing keys
+*.der
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
