@@ -1,0 +1,7 @@
+#!/bin/sh
+# Validate the Conventional Commits header without adding a runtime dependency.
+header=$(head -n 1 "$1" | tr -d '\r')
+if ! printf '%s\n' "$header" | LC_ALL=C grep -Eq '^[[:alpha:]][[:alnum:]_-]*(\([^()[:cntrl:]]+\))?!?: [^[:space:]].*$'; then
+    printf '%s\n' 'Invalid commit header. Expected: <type>[optional scope][optional !]: <description>' 'Example: fix(gps): prevent starting before a valid fix' 'See CONTRIBUTING.md.' >&2
+    exit 1
+fi

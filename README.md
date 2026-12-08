@@ -1,9 +1,33 @@
+<img src="resources/drawables/icon.png" alt="Target Run pace dial logo" width="64" height="64">
+
 # Target Run for vívoactive 5
 
 Connect IQ running app for the vívoactive 5's 390 × 390 round display (API 5.2).
 Records a running FIT activity against a distance and wall-clock finish target.
 The sports-instrument layout uses large Garmin numerals, a black AMOLED
-background, and lime accents. The visual rules are recorded in [DESIGN.md](DESIGN.md).
+background, and warm yellow accents. The visual rules are recorded in [DESIGN.md](DESIGN.md).
+
+Set a distance and finish time, wait for GPS, then follow your changing required
+pace. Pause, mark laps, and save the activity without losing the original target.
+
+## Screenshots
+
+Actual 390 x 390 captures from the Garmin vivoactive5 simulator, using synthetic
+GPS/activity data. These are app screenshots, not photographs of the watch.
+
+| Setup | Target during a run |
+| --- | --- |
+| <img src="docs/images/setup.png" alt="Setup with distance, finish time, GPS Ready, and Start" width="300" height="300"> | <img src="docs/images/target.png" alt="Target page with ahead time, kilometers left, and time left" width="300" height="300"> |
+
+## Requirements
+
+- Garmin vívoactive 5 with Connect IQ API 5.2 or later.
+- Garmin Connect IQ SDK and the vivoactive5 device package for development.
+- Java supported by your SDK and a Connect IQ developer signing key.
+- GPS access outdoors for starting a real run. HR is optional; missing readings show `--`.
+
+Development validation used SDK 9.3.0 and Java 17. Only vivoactive5 is declared
+in the manifest; other Garmin models have not been built or tested.
 
 ## Setup
 
@@ -21,18 +45,23 @@ last-known fixes keep **Searching for GPS** visible and cannot start a run.
 
 Swipe up/left for the next page; down/right for the previous page:
 
-1. **Target:** large ahead/behind duration against the original target schedule,
-   required pace (`Need … /km`), and remaining distance/time (`Left …`).
-2. **Run:** large total distance, wall-clock elapsed time, and current pace.
-3. **Heart rate:** large current HR and average HR, both in bpm.
-4. **Lap:** current lap number, large active lap time, distance, and average pace.
+1. **Target:** ahead/behind duration, remaining kilometers, and remaining time.
+2. **Run:** total distance and wall-clock elapsed time.
+3. **Pace:** required pace, current pace, and average lap pace, all per kilometer.
+4. **Heart rate:** current HR and average HR, both in bpm.
+5. **Lap:** active lap time, lap number, and lap distance.
 
-Four short marks show the current page. The perimeter arc on Target and Run
+Each page has at most three labeled stats, including lap number. Values are
+larger than their labels. Supporting durations of ten hours or more use hours
+and minutes, such as `24h00`; main time values retain seconds.
+
+Five short marks show the current page. The perimeter arc on Target and Run
 shows distance progress toward the configured goal; it clamps at 100%.
 Recording/Paused and GPS loss have a fixed footer. Lap and other notifications
 briefly replace the page heading and cannot replace these states or the metrics.
-A menu glyph identifies the actions shortcut. Fields use measured Garmin font sizes and round-screen margins;
-long durations switch to smaller system fonts without truncating their values.
+A menu glyph identifies the actions shortcut. Fields use measured Garmin font
+sizes and round-screen margins. Main values fit using smaller system fonts when
+needed; long supporting durations use the compact format described above.
 
 Tap the screen or use the top/select or Menu button for **Run actions**.
 Choose Pause/Resume, Manual lap (while recording), or Finish run. Finish pauses
@@ -81,9 +110,8 @@ $developerKey = 'C:/path/to/your/developer_key.der'
 & "$sdk/bin/monkeydo.bat" bin/targetrun.prg vivoactive5
 ```
 
-The 30 November development build uses a local signing key at
-`%LOCALAPPDATA%\Garmin\ConnectIQ\TargetRunDev\developer_key.der`.
-Keep the signing key outside the project and use the same key for later builds.
+Keep your signing key outside the project and use the same key for later builds.
+Signing keys and generated binaries are ignored by Git.
 
 For simulator location events, choose Settings → Set GPS Quality → Good, then
 Simulation → Activity Data → Data Simulation and press the bottom **Play** icon.
@@ -102,3 +130,24 @@ Test annotations exclude test code from normal builds. Copy **bin/targetrun.prg*
 to `GARMIN/APPS` on the watch for sideload testing. The older
 `source/targetrun.prg` is a pre-existing build and is not updated by these commands.
 See [TESTING.md](TESTING.md) for results and physical-watch checks.
+
+## Validation and limits
+
+The 8 December 2026 vivoactive5 normal and test builds passed. All 12 simulator
+tests passed, covering GPS start guards, five-second pace updates, pause timing,
+laps, swipe navigation, sensor loss, failed-save recovery, and round layout.
+Layout tests check a maximum of three stats and values taller than their labels.
+Interactive review also covered all five running pages and saving an activity.
+
+Before relying on a new build, check real GPS acquisition/loss, HR dropouts,
+readability while moving, touch/button behavior, automatic 1 km laps, vibration,
+and saved activity data on the watch. Simulator results cannot prove these.
+Garmin's native action menus may retain the device's light styling even though
+the custom setup and running screens are dark.
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) for repository rules and [DESIGN.md](DESIGN.md) for UI
+constraints. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for Conventional Commits
+and local hook setup. Keep signing keys, activity files, and generated builds
+out of commits. Record new validation evidence in [TESTING.md](TESTING.md).
