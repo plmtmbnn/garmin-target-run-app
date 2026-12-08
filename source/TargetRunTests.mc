@@ -183,12 +183,12 @@ function swipesOnlyChangePages(logger) {
     v.session = new TestSession();
     v.mode = 1;
     var controls = new TargetRunControls(v);
-    for (var nextPage = 1; nextPage <= 4; nextPage += 1) {
+    for (var nextPage = 1; nextPage <= v.PAGE_COUNT; nextPage += 1) {
         controls.onNextPage();
-        Test.assertEqual(v.page, nextPage % 4);
+        Test.assertEqual(v.page, nextPage % v.PAGE_COUNT);
     }
     controls.onPreviousPage();
-    Test.assertEqual(v.page, 3);
+    Test.assertEqual(v.page, v.PAGE_COUNT - 1);
     var directions = [WatchUi.SWIPE_UP, WatchUi.SWIPE_LEFT, WatchUi.SWIPE_DOWN, WatchUi.SWIPE_RIGHT];
     for (var i = 0; i < directions.size(); i += 1) {
         var oldPage = v.page;
@@ -264,8 +264,25 @@ function persistentStatusAndFeedback(logger) {
 class TestLayoutView extends TargetRunView {
     var boxes as Lang.Array<Lang.Array> = [];
     var drawn = [];
+    var metricCount = 0;
     function initialize() { TargetRunView.initialize(); }
-    function render(dc) { boxes = []; drawn = []; onUpdate(dc); }
+    function render(dc) {
+        boxes = []; drawn = []; metricCount = 0; onUpdate(dc);
+        Test.assertMessage(metricCount <= 3, "More than three stats on page " + page);
+    }
+    function heroMetric(dc, cx, label, value, numeric) {
+        metricCount += 1;
+        var font = fittedFont(dc, cx, 166, numeric ? Graphics.FONT_NUMBER_MEDIUM : Graphics.FONT_LARGE, value, 310, 100);
+        Test.assertMessage(dc.getFontHeight(font) > dc.getFontHeight(Graphics.FONT_XTINY), "Hero smaller than label: " + value);
+        TargetRunView.heroMetric(dc, cx, label, value, numeric);
+    }
+    function runMetric(dc, x, y, label, value) {
+        metricCount += 1;
+        var font = fittedFont(dc, x, y, Graphics.FONT_NUMBER_MILD, supportValue(value), 148, 56);
+        var labelFont = fittedFont(dc, x, y + 44, Graphics.FONT_XTINY, label, 148, 32);
+        Test.assertMessage(dc.getFontHeight(font) > dc.getFontHeight(labelFont), "Stat smaller than label: " + value);
+        TargetRunView.runMetric(dc, x, y, label, value);
+    }
     function fittedText(dc, x, y, preferred, value, color, maxWidth, maxHeight) {
         var font = fittedFont(dc, x, y, preferred, value, maxWidth, maxHeight);
         var width = dc.getTextWidthInPixels(value, font);
@@ -300,7 +317,7 @@ function roundLayoutAndLongValues(logger) {
     v.lapNumber = 99999;
     v.lastPace = "24:00:00";
     v.notify("Distance reached");
-    for (var page = 0; page < 4; page += 1) { v.page = page; v.render(dc); }
+    for (var page = 0; page < v.PAGE_COUNT; page += 1) { v.page = page; v.render(dc); }
     Test.assert(v.drawn.indexOf("Paused, no GPS") >= 0);
     Test.assert(v.drawn.indexOf("Distance reached") >= 0);
     v.page = 0;
@@ -317,7 +334,7 @@ function roundLayoutAndLongValues(logger) {
     v.currentHr = 250;
     v.averageHr = 250;
     v.currentSpeed = 0.01;
-    for (var detailPage = 0; detailPage < 4; detailPage += 1) { v.page = detailPage; v.render(dc); }
+    for (var detailPage = 0; detailPage < v.PAGE_COUNT; detailPage += 1) { v.page = detailPage; v.render(dc); }
     v.mode = 1;
     v.gpsFixAt = Time.now();
     v.currentDistance = 2000;
@@ -328,7 +345,10 @@ function roundLayoutAndLongValues(logger) {
     v.render(dc);
     Test.assert(v.drawn.indexOf("Ahead") >= 0);
     Test.assert(v.drawn.indexOf("1:40") >= 0);
-    Test.assert(v.drawn.indexOf("Need 5:13 /km") >= 0);
+    v.page = 2;
+    v.render(dc);
+    Test.assert(v.drawn.indexOf("5:13") >= 0);
+    v.page = 0;
     v.currentElapsed = 700;
     v.render(dc);
     Test.assert(v.drawn.indexOf("Behind") >= 0);
@@ -343,7 +363,7 @@ function roundLayoutAndLongValues(logger) {
     v.currentDistance = 0;
     v.render(dc);
     v.messageUntil = 0;
-    for (var quietPage = 0; quietPage < 4; quietPage += 1) { v.page = quietPage; v.render(dc); }
+    for (var quietPage = 0; quietPage < v.PAGE_COUNT; quietPage += 1) { v.page = quietPage; v.render(dc); }
     v.mode = 0;
     v.render(dc);
     v.editing = true;

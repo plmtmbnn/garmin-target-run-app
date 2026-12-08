@@ -1,4 +1,89 @@
-# Validation — 30 November 2026
+# Validation: 8 December 2026
+
+## Three-stat running refresh
+
+Normal and test builds passed for vivoactive5 on SDK 9.3.0. All 12 Monkey C
+simulator tests passed. The layout test now asserts a maximum of three stats
+per page and that each value's actual device font is taller than its label.
+It also checks round bounds and text collisions with missing sensors, paused
+status, goal completion, overtime, long durations, and large lap numbers.
+Five-page forward/backward navigation and recording behavior remain covered.
+
+Interactive simulator review: acquired synthetic GPS, started a run, swiped
+through Target, Run, Pace, Heart rate, and Lap, paused/resumed, made a manual
+lap, finished, and saved. The app showed Activity saved and returned to setup.
+Garmin's native action menus retain the device's own light menu styling;
+the custom setup and running screens use the dark theme.
+
+Calculated sRGB contrast: secondary labels are 10.38:1 on black and 8.71:1
+on the supporting panel. Primary values are 19.45:1 and 16.31:1 respectively.
+Yellow and amber text also exceed 4.5:1 on both backgrounds.
+
+Target has three stats; Run two; Pace three; Heart rate two; Lap three.
+Lap average pace moved to Pace so the Lap page can retain lap number without
+exceeding the limit. Long supporting durations use compact hours/minutes.
+
+The existing findings below describe the previous four-page layout and are
+retained as history. Physical-watch readability and touch checks must be
+repeated for the new five-page layout.
+
+### Antislop delivery gate (during)
+
+Scope: native 390px round watch UI. Web-only requirements are marked N/A.
+Physical-watch checks remain explicitly unperformed.
+
+- R-02 PASS: running labels contain no em dashes.
+- R-03 PASS: device-font bounds and collision tests pass on all five pages.
+- R-17 PASS: metrics come from activity data and target calculations.
+- R-18 PASS: no testimonials.
+- R-23 PASS: five-page navigation implements the requested stat regrouping; no invented assets.
+- R-24 PASS: N/A, no navbar or links.
+- R-25 PASS: measured text contrast exceeds AA; ratios recorded above.
+- R-26 PASS: simulator swipe, pause, resume, manual lap, finish, and save work.
+- R-27 PASS: missing sensors, GPS search/loss, pause, and save failure have explicit states.
+- R-28 PASS: N/A, no FAQ.
+- R-32 PASS: native button/page handlers retained; five-page forward/backward tests pass. Browser keys N/A.
+- R-33 PASS: source changes written with apply_patch, no source-rewriting scripts.
+- R-34 PASS: dark custom screens; no theme toggle.
+- R-35 PASS: normal/test builds and 12 tests pass; running UI click-through recorded above; setup/discard checks retained below.
+- R-36 PASS: no security, compliance, or performance claims added.
+- R-37 PASS: user supplied direction and reference; DESIGN.md records dials.
+- R-38 PASS: no fabricated realistic content.
+- R-39 PASS: labeled native controls, visible selected/disabled states retained; no new animation. HTML/ARIA N/A.
+- R-40 PASS: no media or third-party scripts; no unmeasured performance numbers.
+- R-01 PASS: no gradients or UI glows; screenshot glow is the simulator cursor.
+- R-04 PASS: existing menu glyph identifies the tap action; no decorative icons added.
+- R-06 PASS: Garmin numeric fonts chosen for glanceable digits, recorded in DESIGN.md.
+- R-07 PASS: no background pattern.
+- R-08 PASS: no decorative arrows.
+- R-09 PASS: no promotional badges.
+- R-10 PASS: no glass effects.
+- R-12 PASS: no shadows.
+- R-13 PASS: no UI glow.
+- R-14 PASS: repeated metric geometry supports predictable glances, documented in DESIGN.md.
+- R-19 PASS: no animation loop; immediate page changes match MOTION 1.
+- R-22 PASS: no illustrations.
+- Dials PASS: ENERGY 2 / RHYTHM 1 / MOTION 1 explicit in DESIGN.md.
+- Dial consistency PASS: bold main numerals, repeated composition, restrained motion.
+- Focal point PASS: one hero value per page, visually checked in simulator.
+- Whitespace PASS: separate heading, hero, support panel, footer, and page indicators.
+- Accent PASS: warm yellow selects actions and identifies the current page.
+- Identity PASS: distance arc and repeated numeric instrument layout retained.
+- Design Read PASS: declared before implementation, informed by supplied reference and AMOLED use.
+- C-1 PASS: major choices have written reasons in DESIGN.md.
+- C-2 PASS: native controls retained; interactive review and behavior tests pass.
+- C-3 PASS: every page contains requested run data.
+- C-4 PASS: missing sensors, long values, pause/GPS loss, and completion layouts pass device-font tests.
+- C-5 PASS: evidence limited to actual build, tests, calculations, and simulator observations.
+- R-05 PASS: composition follows the three-stat running constraint, not a web template.
+- R-11 PASS: panel, setting, and button radii serve distinct grouping/action purposes.
+- R-15 PASS: actions name their behavior: Start, Pause, Resume, Manual lap, Save activity.
+- R-16 PASS: no marketing copy added.
+- R-20 PASS: distance arc, target delta, and required pace identify this running tool.
+- R-21 PASS: user explicitly requested dark theme.
+- R-29 PASS: semantic palette uses black/charcoal, white/sage, yellow accent, amber warnings.
+- R-30 PASS: reference adapted to the round running instrument, not copied.
+- R-31 PASS: color, typography, spacing, panel, and motion reasons recorded in DESIGN.md.
 
 ## Sports-instrument redesign
 

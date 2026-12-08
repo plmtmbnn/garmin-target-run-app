@@ -22,12 +22,12 @@ class TargetRunApp extends Application.AppBase {
 }
 
 class TargetRunView extends WatchUi.View {
-    const PAGE_COUNT = 4;
+    const PAGE_COUNT = 5;
     const BACKGROUND = 0x000000;
     const PRIMARY = 0xF5F7F0;
     const SECONDARY = 0xB1B9A9;
-    const ACCENT = 0xC9F05A;
-    const SURFACE = 0x151A14;
+    const ACCENT = 0xFFDA45;
+    const SURFACE = 0x17191C;
     const TRACK = 0x65705B;
     const WARNING = 0xFFBA67;
     const DISABLED = 0x30362D;
@@ -273,8 +273,29 @@ class TargetRunView extends WatchUi.View {
         return Graphics.FONT_XTINY;
     }
     function runMetric(dc, x, y, label, value) {
-        fittedText(dc, x, y, Graphics.FONT_XTINY, label, SECONDARY, 148, 32);
-        fittedText(dc, x, y + 46, Graphics.FONT_SMALL, value, PRIMARY, 148, 48);
+        fittedText(dc, x, y, Graphics.FONT_NUMBER_MILD, supportValue(value), PRIMARY, 148, 56);
+        fittedText(dc, x, y + 44, Graphics.FONT_XTINY, label, SECONDARY, 148, 32);
+    }
+    function supportValue(value) {
+        // Keep long supporting durations larger than labels; the hero keeps seconds.
+        var length = value.length();
+        return length >= 8 ? value.substring(0, length - 6) + "h" + value.substring(length - 5, length - 3) : value;
+    }
+    function supportPanel(dc) {
+        dc.setColor(SURFACE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(40, 216, 310, 104, 24);
+    }
+    function heroMetric(dc, cx, label, value, numeric) {
+        text(dc, cx, 96, Graphics.FONT_XTINY, label, SECONDARY);
+        fittedText(dc, cx, 166, numeric ? Graphics.FONT_NUMBER_MEDIUM : Graphics.FONT_LARGE,
+            value, PRIMARY, 310, 100);
+    }
+    function currentPace() {
+        return currentSpeed != null && currentSpeed > 0 ? pace(1000.0 / currentSpeed) : "--:--";
+    }
+    function lapPace() {
+        return currentDistance > lapStartDistance ?
+            pace((activeSeconds - lapStartSeconds) * 1000.0 / (currentDistance - lapStartDistance)) : "--:--";
     }
     function distanceProgress() { return clamp(currentDistance * 1.0 / distanceMeters, 0.0, 1.0); }
     function drawProgress(dc, cx) {
@@ -293,7 +314,7 @@ class TargetRunView extends WatchUi.View {
         dc.setPenWidth(4);
         for (var i = 0; i < PAGE_COUNT; i += 1) {
             dc.setColor(i == page ? ACCENT : TRACK, Graphics.COLOR_TRANSPARENT);
-            var x = cx - 29 + i * 16;
+            var x = cx - (PAGE_COUNT * 16 - 6) / 2 + i * 16;
             dc.drawLine(x, 374, x + 10, 374);
         }
         dc.setPenWidth(1);
@@ -326,9 +347,10 @@ class TargetRunView extends WatchUi.View {
         // All coordinates use the 390px round vivoactive5 display as their canvas.
         if (mode == 0) { drawSetup(dc, cx); return; }
         if (page <= 1) { drawProgress(dc, cx); }
-        var title = page == 0 ? "Target" : (page == 1 ? "Run" : (page == 2 ? "Heart rate" : "Lap"));
+        var titles = ["Target", "Run", "Pace /km", "Heart rate", "Lap"];
+        var title = titles[page];
         if (Time.now().value() < messageUntil) {
-            text(dc, cx, 66, Graphics.FONT_XTINY, message, PRIMARY);
+            text(dc, cx, 56, Graphics.FONT_XTINY, message, PRIMARY);
         } else {
             text(dc, cx, 56, Graphics.FONT_XTINY, title, SECONDARY);
             drawMenuHint(dc);
@@ -336,31 +358,28 @@ class TargetRunView extends WatchUi.View {
         if (page == 0) {
             var state = targetState();
             var targeting = state.equals("");
-            text(dc, cx, 100, Graphics.FONT_XTINY, targeting ? targetLabel() : "Target",
-                targeting && targetDelta() < -1 ? WARNING : ACCENT);
-            fittedText(dc, cx, 172, targeting ? Graphics.FONT_NUMBER_MEDIUM : Graphics.FONT_LARGE,
-                targeting ? targetValue() : state, PRIMARY, 310, 100);
-            dc.setColor(SURFACE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(48, 223, 294, 47, 8);
-            text(dc, cx, 246, Graphics.FONT_TINY, "Need " + (targeting ? lastPace : "--:--") + " /km", ACCENT);
-            text(dc, cx, 292, Graphics.FONT_XTINY, "Left " +
-                (clamp(distanceMeters - currentDistance, 0, distanceMeters) / 1000.0).format("%.2f") +
-                "km " + clock(targetSeconds - currentElapsed), SECONDARY);
+            heroMetric(dc, cx, targeting ? targetLabel() : "Target", targeting ? targetValue() : state, targeting);
+            supportPanel(dc);
+            runMetric(dc, cx - 80, 250, "Km left", (clamp(distanceMeters - currentDistance, 0, distanceMeters) / 1000.0).format("%.2f"));
+            runMetric(dc, cx + 80, 250, "Time left", clock(targetSeconds - currentElapsed));
         } else if (page == 1) {
-            text(dc, cx, 100, Graphics.FONT_XTINY, "Total distance (km)", SECONDARY);
-            fittedText(dc, cx, 172, Graphics.FONT_NUMBER_MEDIUM, (currentDistance / 1000.0).format("%.2f"), PRIMARY, 310, 100);
-            runMetric(dc, cx - 80, 246, "Elapsed", clock(currentElapsed));
-            runMetric(dc, cx + 80, 246, "Pace /km", currentSpeed != null && currentSpeed > 0 ? pace(1000.0 / currentSpeed) : "--:--");
+            heroMetric(dc, cx, "Total distance / km", (currentDistance / 1000.0).format("%.2f"), true);
+            supportPanel(dc);
+            runMetric(dc, cx, 250, "Elapsed", clock(currentElapsed));
         } else if (page == 2) {
-            text(dc, cx, 100, Graphics.FONT_XTINY, "Current bpm", SECONDARY);
-            fittedText(dc, cx, 172, Graphics.FONT_NUMBER_MEDIUM, hrText(currentHr), PRIMARY, 310, 100);
-            text(dc, cx, 246, Graphics.FONT_XTINY, "Average bpm", SECONDARY);
-            fittedText(dc, cx, 292, Graphics.FONT_SMALL, hrText(averageHr), PRIMARY, 250, 48);
+            heroMetric(dc, cx, "Required /km", lastPace, targetState().equals(""));
+            supportPanel(dc);
+            runMetric(dc, cx - 80, 250, "Current", currentPace());
+            runMetric(dc, cx + 80, 250, "Lap avg", lapPace());
+        } else if (page == 3) {
+            heroMetric(dc, cx, "Current / bpm", hrText(currentHr), true);
+            supportPanel(dc);
+            runMetric(dc, cx, 250, "Average / bpm", hrText(averageHr));
         } else {
-            text(dc, cx, 100, Graphics.FONT_XTINY, "Lap " + lapNumber + " time", SECONDARY);
-            fittedText(dc, cx, 172, Graphics.FONT_NUMBER_MEDIUM, clock(activeSeconds - lapStartSeconds), PRIMARY, 310, 100);
-            runMetric(dc, cx - 80, 246, "Lap km", ((currentDistance - lapStartDistance) / 1000.0).format("%.2f"));
-            runMetric(dc, cx + 80, 246, "Avg /km", currentDistance > lapStartDistance ? pace((activeSeconds - lapStartSeconds) * 1000.0 / (currentDistance - lapStartDistance)) : "--:--");
+            heroMetric(dc, cx, "Lap time", clock(activeSeconds - lapStartSeconds), true);
+            supportPanel(dc);
+            runMetric(dc, cx - 80, 250, "Number", lapNumber.toString());
+            runMetric(dc, cx + 80, 250, "Lap km", ((currentDistance - lapStartDistance) / 1000.0).format("%.2f"));
         }
         text(dc, cx, 340, Graphics.FONT_XTINY, runStatus(), mode == 2 || !gpsReady() ? WARNING : SECONDARY);
         drawPageMarks(dc, cx);
